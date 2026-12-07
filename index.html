@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar Científico</title>
+<meta name="description" content="Vigilancia bibliográfica semanal: últimos artículos científicos sobre tus temas, desde OpenAlex, Crossref, Europe PMC, DOAJ, PubMed y más.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="splash" class="splash"><div class="splash-logo">◉</div><p>Radar Científico</p></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◉</span>
+    <span class="brand-text">Radar Científico</span>
+  </div>
+  <div class="topbar-actions">
+    <button id="btnRefreshAll" class="btn btn-primary" title="Buscar novedades de todos los temas">
+      <span class="ico">⟳</span><span class="lbl">Actualizar</span>
+    </button>
+    <button id="btnInstall" class="btn btn-ghost hidden" title="Instalar la app">⬇ Instalar</button>
+    <button id="btnTheme" class="btn btn-icon" title="Cambiar tema">◐</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <a href="#novedades" data-view="novedades" class="tab active">Novedades <span id="badgeNew" class="badge hidden">0</span></a>
+  <a href="#buscar" data-view="buscar" class="tab">Buscar</a>
+  <a href="#temas" data-view="temas" class="tab">Temas</a>
+  <a href="#guardados" data-view="guardados" class="tab">Guardados <span id="badgeSaved" class="badge-soft">0</span></a>
+  <a href="#fuentes" data-view="fuentes" class="tab">Fuentes</a>
+  <a href="#sitios" data-view="sitios" class="tab">Sitios</a>
+  <a href="#ajustes" data-view="ajustes" class="tab">Ajustes</a>
+</nav>
+
+<div id="statusBar" class="status-bar hidden"></div>
+
+<main>
+
+  <!-- ===================== NOVEDADES ===================== -->
+  <section id="view-novedades" class="view active">
+    <div class="view-head">
+      <div>
+        <h1>Novedades</h1>
+        <p class="sub" id="digestSub">Resumen de lo publicado recientemente en tus temas.</p>
+      </div>
+      <div class="view-head-actions">
+        <select id="digestSort" class="input input-sm" title="Ordenar">
+          <option value="date">Más recientes</option>
+          <option value="citations">Más citados</option>
+          <option value="relevance">Relevancia</option>
+          <option value="journal">Por revista</option>
+        </select>
+        <button id="btnMarkAllRead" class="btn btn-ghost btn-sm">Marcar todo leído</button>
+        <button id="btnExportDigest" class="btn btn-ghost btn-sm">Exportar</button>
+      </div>
+    </div>
+    <div id="digestTopics" class="topic-strip"></div>
+    <div id="digestEmpty" class="empty hidden"></div>
+    <div id="digestResults" class="results"></div>
+  </section>
+
+  <!-- ===================== BUSCAR ===================== -->
+  <section id="view-buscar" class="view">
+    <div class="view-head">
+      <div><h1>Buscar</h1><p class="sub">Consulta puntual en todas las fuentes activas.</p></div>
+    </div>
+
+    <div class="search-row">
+      <input id="q" class="input input-lg" type="search" placeholder="Ej.: &quot;control interno&quot; AND auditoría municipal" autocomplete="off">
+      <button id="btnSearch" class="btn btn-primary">Buscar</button>
+      <button id="btnToggleFilters" class="btn btn-ghost">Filtros ▾</button>
+    </div>
+
+    <div id="filters" class="filters hidden">
+      <div class="filter-grid">
+        <label>Ordenar por
+          <select id="fSort" class="input">
+            <option value="date">Más recientes</option>
+            <option value="citations">Más citados</option>
+            <option value="relevance">Relevancia</option>
+          </select>
+        </label>
+        <label>Desde (fecha)
+          <input id="fFrom" class="input" type="date">
+        </label>
+        <label>Hasta (fecha)
+          <input id="fTo" class="input" type="date">
+        </label>
+        <label>País (institución o revista)
+          <select id="fCountry" class="input"></select>
+        </label>
+        <label>Universidad / institución
+          <input id="fInstitution" class="input" type="text" placeholder="Ej.: Universidad Nacional Autónoma de Honduras" list="instList" autocomplete="off">
+          <datalist id="instList"></datalist>
+        </label>
+        <label>Revista (nombre o ISSN)
+          <input id="fJournal" class="input" type="text" placeholder="Ej.: Revista de Derecho">
+        </label>
+        <label>Idioma
+          <select id="fLang" class="input">
+            <option value="">Cualquiera</option>
+            <option value="es">Español</option>
+            <option value="en">Inglés</option>
+            <option value="pt">Portugués</option>
+            <option value="fr">Francés</option>
+            <option value="de">Alemán</option>
+            <option value="it">Italiano</option>
+          </select>
+        </label>
+        <label>Tipo de documento
+          <select id="fType" class="input">
+            <option value="">Cualquiera</option>
+            <option value="article">Artículo</option>
+            <option value="review">Revisión</option>
+            <option value="book-chapter">Capítulo de libro</option>
+            <option value="book">Libro</option>
+            <option value="dissertation">Tesis</option>
+            <option value="preprint">Preprint</option>
+            <option value="report">Informe</option>
+          </select>
+        </label>
+        <label>Citas mínimas
+          <input id="fMinCit" class="input" type="number" min="0" step="1" placeholder="0">
+        </label>
+        <label>Resultados por fuente
+          <select id="fPerSource" class="input">
+            <option>25</option><option selected>50</option><option>100</option><option>200</option>
+          </select>
+        </label>
+        <label class="check"><input id="fOA" type="checkbox"> Solo acceso abierto (texto completo gratis)</label>
+        <label class="check"><input id="fHasAbstract" type="checkbox"> Solo con resumen</label>
+      </div>
+      <div class="filter-foot">
+        <button id="btnSaveAsTopic" class="btn btn-ghost btn-sm">＋ Guardar esta búsqueda como tema</button>
+        <button id="btnClearFilters" class="btn btn-ghost btn-sm">Limpiar filtros</button>
+      </div>
+    </div>
+
+    <div id="externalLinks" class="ext-links"></div>
+    <div id="searchMeta" class="meta-line hidden"></div>
+    <div id="searchResults" class="results"></div>
+  </section>
+
+  <!-- ===================== TEMAS ===================== -->
+  <section id="view-temas" class="view">
+    <div class="view-head">
+      <div><h1>Temas</h1><p class="sub">Cada tema se revisa automáticamente según la frecuencia que elijas.</p></div>
+      <div class="view-head-actions"><button id="btnNewTopic" class="btn btn-primary btn-sm">＋ Nuevo tema</button></div>
+    </div>
+    <div id="topicList" class="card-list"></div>
+  </section>
+
+  <!-- ===================== GUARDADOS ===================== -->
+  <section id="view-guardados" class="view">
+    <div class="view-head">
+      <div><h1>Guardados</h1><p class="sub">Tu biblioteca personal, disponible sin conexión.</p></div>
+      <div class="view-head-actions">
+        <select id="savedFilter" class="input input-sm">
+          <option value="all">Todos</option>
+          <option value="unread">Por leer</option>
+          <option value="read">Leídos</option>
+          <option value="fav">Favoritos</option>
+        </select>
+        <select id="savedExport" class="input input-sm">
+          <option value="">Exportar…</option>
+          <option value="bibtex">BibTeX (.bib)</option>
+          <option value="ris">RIS (.ris)</option>
+          <option value="csv">CSV</option>
+          <option value="md">Markdown</option>
+        </select>
+      </div>
+    </div>
+    <input id="savedSearch" class="input" type="search" placeholder="Filtrar por título, autor, revista o etiqueta…">
+    <div id="savedResults" class="results"></div>
+  </section>
+
+  <!-- ===================== FUENTES ===================== -->
+  <section id="view-fuentes" class="view">
+    <div class="view-head">
+      <div><h1>Fuentes</h1><p class="sub">Bases de datos consultadas automáticamente. Activa o desactiva cada una.</p></div>
+    </div>
+    <div id="sourceList" class="card-list"></div>
+
+    <h2 class="h2">Fuentes propias (RSS / Atom)</h2>
+    <p class="sub">Alertas de revistas, repositorios institucionales o cualquier feed. Muchos servidores requieren un proxy CORS (ver Ajustes).</p>
+    <div class="inline-form">
+      <input id="newFeedName" class="input" placeholder="Nombre (ej.: Revista de Derecho Público)">
+      <input id="newFeedUrl" class="input" placeholder="https://… /rss">
+      <button id="btnAddFeed" class="btn btn-primary">Agregar</button>
+    </div>
+    <div id="feedList" class="card-list"></div>
+  </section>
+
+  <!-- ===================== SITIOS ===================== -->
+  <section id="view-sitios" class="view">
+    <div class="view-head">
+      <div><h1>Sitios de búsqueda</h1>
+      <p class="sub">Estos portales no permiten consultas automáticas, pero la app arma el enlace de búsqueda de cada tema para abrirlo con un clic.</p></div>
+      <div class="view-head-actions"><button id="btnRestoreSites" class="btn btn-ghost btn-sm">Restaurar lista original</button></div>
+    </div>
+    <div class="inline-form">
+      <input id="newSiteName" class="input" placeholder="Nombre del sitio">
+      <input id="newSiteUrl" class="input" placeholder="https://sitio.com/buscar?q={q}">
+      <button id="btnAddSite" class="btn btn-primary">Agregar sitio</button>
+    </div>
+    <p class="hint">Usa <code>{q}</code> donde va el término de búsqueda. Ej.: <code>https://scholar.google.com/scholar?q={q}</code></p>
+    <div id="siteList" class="card-list"></div>
+  </section>
+
+  <!-- ===================== AJUSTES ===================== -->
+  <section id="view-ajustes" class="view">
+    <div class="view-head"><div><h1>Ajustes</h1></div></div>
+
+    <div class="panel">
+      <h2 class="h2">Revisión automática</h2>
+      <label class="field">Frecuencia
+        <select id="setFreq" class="input">
+          <option value="1">Diaria</option>
+          <option value="7" selected>Semanal</option>
+          <option value="14">Quincenal</option>
+          <option value="30">Mensual</option>
+          <option value="0">Solo manual</option>
+        </select>
+      </label>
+      <label class="field">Ventana de novedades (días hacia atrás)
+        <input id="setWindow" class="input" type="number" min="1" max="365" value="14">
+      </label>
+      <label class="check"><input id="setNotify" type="checkbox"> Avisarme con una notificación cuando haya novedades</label>
+      <p class="hint" id="notifyHint"></p>
+    </div>
+
+    <div class="panel">
+      <h2 class="h2">Identificación y claves</h2>
+      <label class="field">Correo para OpenAlex y Crossref <span class="tag">recomendado</span>
+        <input id="setEmail" class="input" type="email" placeholder="tucorreo@ejemplo.com">
+      </label>
+      <p class="hint">Identificarte da prioridad en la cola de ambas APIs. No se envía a ningún otro lugar.</p>
+      <label class="field">Clave de API de OpenAlex <span class="tag">opcional</span>
+        <input id="setOaKey" class="input" type="text" placeholder="Pégala aquí si tienes una">
+      </label>
+      <p class="hint">Sin clave compartes una cuota diaria pequeña con toda tu red. Gratis en <a href="https://openalex.org/settings/api" target="_blank" rel="noopener">openalex.org/settings/api</a>.</p>
+      <label class="field">Clave de Semantic Scholar <span class="tag">opcional</span>
+        <input id="setS2Key" class="input" type="text" placeholder="x-api-key">
+      </label>
+      <label class="field">Clave de CORE <span class="tag">opcional</span>
+        <input id="setCoreKey" class="input" type="text" placeholder="Bearer token de api.core.ac.uk">
+      </label>
+      <label class="field">Proxy CORS para feeds RSS <span class="tag">opcional</span>
+        <input id="setProxy" class="input" type="text" placeholder="https://miproxy.ejemplo.com/?url={url}">
+      </label>
+      <p class="hint">Solo necesario para feeds que bloquean el navegador. Usa <code>{url}</code> como marcador.</p>
+    </div>
+
+    <div class="panel">
+      <h2 class="h2">Respaldo y sincronización</h2>
+      <p class="sub">Los datos viven en este dispositivo. Para pasarlos a otro, exporta e importa el archivo.</p>
+      <div class="btn-row">
+        <button id="btnBackup" class="btn btn-ghost">⬇ Exportar respaldo (.json)</button>
+        <label class="btn btn-ghost">⬆ Importar respaldo<input id="fileRestore" type="file" accept="application/json" class="hidden"></label>
+      </div>
+      <h3 class="h3">Sincronizar con GitHub Gist <span class="tag">opcional</span></h3>
+      <p class="hint">Guarda tus temas y tu biblioteca en un Gist privado para usarlos en todos tus dispositivos. Requiere un token personal con permiso <code>gist</code>. El token se guarda solo en este navegador.</p>
+      <label class="field">Token de GitHub <input id="setGhToken" class="input" type="password" placeholder="ghp_…"></label>
+      <label class="field">ID del Gist <input id="setGistId" class="input" type="text" placeholder="Se crea automáticamente la primera vez"></label>
+      <div class="btn-row">
+        <button id="btnGistPush" class="btn btn-ghost">↑ Subir al Gist</button>
+        <button id="btnGistPull" class="btn btn-ghost">↓ Bajar del Gist</button>
+      </div>
+      <p class="hint" id="gistStatus"></p>
+    </div>
+
+    <div class="panel">
+      <h2 class="h2">Mantenimiento</h2>
+      <p class="hint" id="storageInfo"></p>
+      <div class="btn-row">
+        <button id="btnClearCache" class="btn btn-ghost">Vaciar resultados en caché</button>
+        <button id="btnWipe" class="btn btn-danger">Borrar todo</button>
+      </div>
+    </div>
+
+    <p class="footnote">Radar Científico · datos de OpenAlex, Crossref, Europe PMC, DOAJ, PubMed, arXiv, Semantic Scholar y CORE.</p>
+  </section>
+
+</main>
+
+<!-- ===================== MODAL TEMA ===================== -->
+<div id="topicModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="topicModalTitle">Nuevo tema</h2>
+      <button id="btnCloseTopic" class="btn btn-icon">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">Nombre del tema
+        <input id="tName" class="input" placeholder="Ej.: Control interno municipal">
+      </label>
+      <label class="field">Términos de búsqueda
+        <input id="tQuery" class="input" placeholder='Ej.: "control interno" AND (municipal OR gobierno local)'>
+      </label>
+      <p class="hint">Las comillas buscan la frase exacta. <code>AND</code>, <code>OR</code> y <code>NOT</code> funcionan en OpenAlex, Europe PMC y DOAJ.</p>
+      <label class="field">Excluir términos <span class="tag">opcional</span>
+        <input id="tExclude" class="input" placeholder="Ej.: enfermería, veterinaria">
+      </label>
+      <div class="filter-grid">
+        <label>País
+          <select id="tCountry" class="input"></select>
+        </label>
+        <label>Universidad / institución
+          <input id="tInstitution" class="input" placeholder="Nombre de la institución" list="instList" autocomplete="off">
+        </label>
+        <label>Revista o ISSN
+          <input id="tJournal" class="input" placeholder="Nombre o 0000-0000">
+        </label>
+        <label>Idioma
+          <select id="tLang" class="input">
+            <option value="">Cualquiera</option>
+            <option value="es">Español</option><option value="en">Inglés</option>
+            <option value="pt">Portugués</option><option value="fr">Francés</option>
+            <option value="de">Alemán</option><option value="it">Italiano</option>
+          </select>
+        </label>
+        <label>Tipo
+          <select id="tType" class="input">
+            <option value="">Cualquiera</option>
+            <option value="article">Artículo</option><option value="review">Revisión</option>
+            <option value="book-chapter">Capítulo de libro</option><option value="book">Libro</option>
+            <option value="dissertation">Tesis</option><option value="preprint">Preprint</option>
+            <option value="report">Informe</option>
+          </select>
+        </label>
+        <label>Citas mínimas
+          <input id="tMinCit" class="input" type="number" min="0" placeholder="0">
+        </label>
+      </div>
+      <label class="check"><input id="tOA" type="checkbox"> Solo acceso abierto</label>
+      <label class="check"><input id="tActive" type="checkbox" checked> Incluir en la revisión automática</label>
+      <h3 class="h3">Fuentes para este tema</h3>
+      <div id="tSources" class="chip-grid"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnDeleteTopic" class="btn btn-danger btn-sm hidden">Eliminar tema</button>
+      <span class="spacer"></span>
+      <button id="btnCancelTopic" class="btn btn-ghost">Cancelar</button>
+      <button id="btnSaveTopic" class="btn btn-primary">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL DETALLE ===================== -->
+<div id="paperModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head"><h2>Detalle</h2><button id="btnClosePaper" class="btn btn-icon">✕</button></div>
+    <div class="modal-body" id="paperBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/store.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
